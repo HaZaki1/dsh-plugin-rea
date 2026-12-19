@@ -27,9 +27,12 @@
  * FLOOR AND CEILING: the floor stays at 0.1.7-rc.2 (nothing older was ever
  * adapted), and the newest entry must still sit below the declared ceiling.
  * The 2026-11-06 adaptation added the 0.2.2 line and 0.2.1-rc.3/4/5, all of
- * which remain below `<0.3.0-0` — the ceiling was NOT raised to reach them, so
- * a release past 0.3.0 arrives here as an `uncovered` failure and as a decision
- * for a human, never as a silent widening of what the market advertises.
+ * which remain below `<0.3.0-0`.
+ *
+ * 2026-12-19 (community fork 2.0.19): DSH 0.3.0 was audited and measured live
+ * on 0.3.0-rc.3. The host-compat gate, MCP client row and webServer route were
+ * exercised on that host, and the remaining 0.3.0 prereleases are listed below
+ * as covered by the same audited surfaces. The ceiling is now `<0.4.0-0`.
  *
  * SEMANTICS: this file evaluates the declaration the way `includePrerelease:
  * true` does, and that choice is not stylistic. Both consumers of `engines.dsh`
@@ -69,6 +72,11 @@ const REPO_ROOT = path.join(HERE, '..')
  * date on every line goes stale the first time someone appends without one.
  */
 export const HOST_RELEASES = [
+  '0.3.0-rc.4', // 2026-12-17 — latest published 0.3.0 prerelease at fork time
+  '0.3.0-rc.3', // 2026-12-16 — the host this community-fork adaptation was measured on
+  '0.3.0-rc.2', // 2026-12-14
+  '0.3.0-rc.1', // 2026-12-12
+  '0.3.0-alpha.1', // 2026-12-11
   '0.2.2-rc.1', // 2026-11-04 — the host the 2026-11-06 adaptation was measured on
   '0.2.2-alpha.3', // 2026-11-03
   '0.2.1-rc.5', // 2026-10-30
@@ -89,13 +97,13 @@ export const HOST_RELEASES = [
 
 /** Hosts that must fall OUTSIDE the declaration, for the other direction. */
 export const OUTSIDE_HOSTS = [
-  '0.3.0',
-  // Prereleases of the NEXT line are the case a plain `<0.3.0` ceiling lets
-  // through: with `includePrerelease` they sort below `0.3.0` itself. The
-  // declared ceiling is `<0.3.0-0`, semver's idiom for "nothing from 0.3.0",
+  '0.4.0',
+  // Prereleases of the NEXT line are the case a plain `<0.4.0` ceiling lets
+  // through: with `includePrerelease` they sort below `0.4.0` itself. The
+  // declared ceiling is `<0.4.0-0`, semver's idiom for "nothing from 0.4.0",
   // and these entries are what proves it does what it says.
-  '0.3.0-rc.1',
-  '0.3.0-alpha.1',
+  '0.4.0-rc.1',
+  '0.4.0-alpha.1',
   '0.1.7-rc.1',
   '0.1.7-alpha.2',
 ]

@@ -1,25 +1,26 @@
 # dsh-plugin-rea
 
-> ## ⚠️ 已停止维护
+> ## 社区 fork：适配 DSH 0.3
 >
-> **本项目自 2026-12-12 起停止维护，此后不再提供更新、缺陷修复或安全响应。仓库继续在线可读，
-> 不归档——提交历史、issue 与既有讨论都保留下来。**
+> 上游 [`czcdr/dsh-plugin-rea`](https://github.com/czcdr/dsh-plugin-rea) 在 **2.0.18** 停止维护。
+> 本 fork（`HaZaki1/dsh-plugin-rea`）保留 2.0.18 的行为，并增加 **DSH 0.3.0** 宿主适配。
 >
-> 最后一个版本是 **2.0.18**（2026-11-13），它仍然能装、仍然能用，只是不会再变。若要继续使用，
-> 请精确钉住版本：
+> - `engines.dsh` 放宽为 `>=0.1.7-rc.2 <0.4.0-0`。
+> - 适配已在真实的 **DSH 桌面版 0.3.0-rc.3** 上实测：bundle 正常加载，官方
+>   `@deepseek-ai/dsh-mcp-client` 行启动了 REA shim，`mcp__rea__*` 工具注册成功，
+>   `mcp__rea__binary_session` 返回 REA 6.8.0 会话信息。
+> - 核对的五处接口面：patch 方言、MCP 行 schema、宿主 webserver/插件 API、客户端模块/slot 约定、
+>   宿主 `engines.dsh` 判定。同一轮审计覆盖 `scripts/host-compat.mjs` 列出的已发布 0.3.0 预发布版；
+>   rc.3 是实测的桌面宿主。
+> - 使用本 fork 请钉住版本：
 >
 > ```
-> dsh plugin --profile <profile> add github:czcdr/dsh-plugin-rea#v2.0.18
+> dsh plugin --profile <profile> add github:HaZaki1/dsh-plugin-rea#v2.0.19
 > ```
 >
-> npm 包已标记为弃用（deprecated），所以 `npm install` 会打印一条指回本公告的警告。包内没有任何东西
-> 会过期：钉死的组件（Node 24.22.1、Temurin JDK 21、Ghidra 12.1.4、apktool 3.0.3、jadx 0.7.1、
-> REA 6.8.0）仍从各自上游获取，并在落盘前照常做哈希校验。
->
-> **出问题时意味着什么：** 本仓库不会再给修复。两件遗留事项是**有意留下的，不是忘了**——
-> `rea-agents` 6.9.0 未采纳，因为它把依赖打包进 tarball，会让压制 `minimatch` 在
-> `GHSA-g3hv-75wg-m249` 之上的 `overrides` 失效；macOS 的 CI workflow 最终没有落地，因为
-> 始终分配不到 `macos-14` runner。两者的完整记录都在 [CHANGELOG.md](CHANGELOG.md) 里。
+> 上游钉死的组件（Node 24.22.1、Temurin JDK 21、Ghidra 12.1.4、apktool 3.0.3、jadx 0.7.1、
+> REA 6.8.0）与许可证保持不变。上游的停止维护公告和两项遗留事项仍保留在
+> [CHANGELOG.md](CHANGELOG.md) 中作为历史记录。
 
 [![npm version](https://img.shields.io/npm/v/dsh-plugin-rea?style=flat-square&color=cb3837)](https://www.npmjs.com/package/dsh-plugin-rea)
 
@@ -141,7 +142,7 @@ profile 安装插件：
 ```
 dsh plugin --profile <profile> add dsh-plugin-rea
 # 或钉住这个版本，而不是跟着 npm latest 走：
-dsh plugin --profile <profile> add github:czcdr/dsh-plugin-rea#v2.0.18
+dsh plugin --profile <profile> add github:HaZaki1/dsh-plugin-rea#v2.0.19
 ```
 
 > **Electron 宿主（DeepSeek Harness 桌面版）的 profile 由应用独占。** 那种机器上 `dsh plugin --profile desktop …`
@@ -166,14 +167,22 @@ node scripts/setup.mjs --reuse      # 或先 --dry-run 看计划
 
 ### 支持哪些 DSH 版本
 
-`package.json` 里声明了 `engines.dsh: ">=0.1.7-rc.2 <0.3.0-0"`，这就是插件市场读的那句话：有它，卡片显示
+`package.json` 里声明了 `engines.dsh: ">=0.1.7-rc.2 <0.4.0-0"`，这就是插件市场读的那句话：有它，卡片显示
 **兼容**；没有它，市场只能说*未声明*。这个范围不是猜的——它对应本插件实际核对过的 dsh 发布列表，
 `node scripts/host-compat.mjs` 会在两者不一致时让构建失败：
 
 | 宿主版本 | 是否覆盖 |
 |---|---|
 | `0.1.7-rc.2` … `0.2.2-rc.1`（中间的 alpha 与 rc 全部在内，共 16 个 tag） | 是 |
-| `0.3.0` 及以后 | 否 —— 新的小版本线是还没为它核对过这一行的宿主 |
+| `0.3.0-alpha.1` … `0.3.0-rc.4`（已发布的 5 个 0.3.0 预发布版；rc.3 在真实桌面宿主上实测） | 是 |
+| `0.4.0` 及以后 | 否 —— 新的小版本线是还没为它核对过这一行的宿主 |
+
+**社区 fork 2.0.19** 于 2026-12-19 审计并实测了 DSH 0.3.0-rc.3。真实宿主在不使用版本豁免的情况下加载了
+bundle，MCP 客户端（0.3.0-rc.3）接受了当前行使用的 `serverName` / `transport` / `command` / `args` / `env` /
+`failOnStartupError` 字段，`mcp__rea__*` 工具注册成功，`mcp__rea__binary_session` 收到 REA 6.8.0 的响应。
+宿主仍然提供引导页使用的 `webServer.register({ kind: 'exact', path, handler })`、客户端模块加载器
+`window.__ModuleLoader__.load` 以及 `shell.overlay` slot。本次只调整宿主版本声明及兼容性检查，REA 的启动与
+供给代码未改动。rc.4 在 rc.3 之后发布，按同一组接口面审计覆盖；rc.3 是实际测量的宿主。
 
 2.0.14 逐个核对了 2026-10-23 之后发布的 6 个 tag（`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.2-alpha.2`、`0.2.1-rc.5`、
 `0.2.2-alpha.3`、`0.2.2-rc.1`）：发布说明里没有触及本插件依赖的五处接口面（patch 方言、MCP 行 schema、

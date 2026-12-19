@@ -41,7 +41,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(HERE, "..");
 
 /** The declaration this package actually ships; pinned by its own test too. */
-const RANGE = ">=0.1.7-rc.2 <0.3.0-0";
+const RANGE = ">=0.1.7-rc.2 <0.4.0-0";
 
 /* --------------------------------------------------------- parseVersion */
 
@@ -127,19 +127,23 @@ test("the declared range admits every release from the floor up", () => {
   assert.equal(satisfiesDeclaredRange("0.1.7-rc.2", RANGE), true, "the floor itself is inside");
   assert.equal(satisfiesDeclaredRange("0.2.0-rc.1", RANGE), true);
   assert.equal(satisfiesDeclaredRange("0.2.1-rc.5", RANGE), true);
-  assert.equal(satisfiesDeclaredRange("0.2.2-rc.1", RANGE), true, "the host this list was last measured on");
+  assert.equal(satisfiesDeclaredRange("0.2.2-rc.1", RANGE), true, "a legacy host still in the covered range");
+  assert.equal(satisfiesDeclaredRange("0.3.0-rc.3", RANGE), true, "the host this adaptation was measured on");
 });
 
 test("the next minor line falls outside, prereleases included", () => {
-  // This is the assertion the `<0.3.0-0` ceiling exists for. With
-  // `includePrerelease: true`, `0.3.0-rc.1 < 0.3.0` is true, so a plain
-  // `<0.3.0` ceiling would have admitted a host nobody audited.
-  assert.equal(satisfiesDeclaredRange("0.3.0", RANGE), false);
-  assert.equal(satisfiesDeclaredRange("0.3.0-rc.1", RANGE), false);
-  assert.equal(satisfiesDeclaredRange("0.3.0-alpha.1", RANGE), false);
-  // And the boundary node itself is excluded: `< 0.3.0-0` is strict.
-  assert.equal(satisfiesDeclaredRange("0.3.0-0", RANGE), false);
+  // This is the assertion the `<0.4.0-0` ceiling exists for. With
+  // `includePrerelease: true`, `0.4.0-rc.1 < 0.4.0` is true, so a plain
+  // `<0.4.0` ceiling would have admitted a host nobody audited.
   assert.equal(satisfiesDeclaredRange("0.4.0", RANGE), false);
+  assert.equal(satisfiesDeclaredRange("0.4.0-rc.1", RANGE), false);
+  assert.equal(satisfiesDeclaredRange("0.4.0-alpha.1", RANGE), false);
+  // And the boundary node itself is excluded: `< 0.4.0-0` is strict.
+  assert.equal(satisfiesDeclaredRange("0.4.0-0", RANGE), false);
+  // The 0.3.0 line is the one deliberately opened by this adaptation.
+  assert.equal(satisfiesDeclaredRange("0.3.0-alpha.1", RANGE), true);
+  assert.equal(satisfiesDeclaredRange("0.3.0-rc.3", RANGE), true);
+  assert.equal(satisfiesDeclaredRange("0.3.0", RANGE), true);
 });
 
 test("versions below the floor fall outside", () => {
@@ -151,7 +155,7 @@ test("versions below the floor fall outside", () => {
 
 test("build metadata does not change the verdict", () => {
   assert.equal(satisfiesDeclaredRange("0.2.0-rc.2+build.7", RANGE), true);
-  assert.equal(satisfiesDeclaredRange("0.3.0-rc.1+build.7", RANGE), false);
+  assert.equal(satisfiesDeclaredRange("0.3.0-rc.1+build.7", RANGE), true);
 });
 
 test("only the `>=X <Y` shape is evaluated; anything else is refused", () => {
@@ -189,19 +193,19 @@ test("the drifted-floor control loses exactly the hosts a 0.2.0 floor would drop
   // the shape someone writes after testing only on their own machine — and
   // because a prerelease sorts BELOW its release, it drops the whole 0.2.0-rc
   // line as well as 0.1.7, while looking like it names the running host.
-  const { uncovered } = checkHostCoverage(">=0.2.0 <0.3.0-0");
+  const { uncovered } = checkHostCoverage(">=0.2.0 <0.4.0-0");
   assert.deepEqual(uncovered, ["0.2.0-rc.2", "0.2.0-rc.1", "0.1.7-rc.2"]);
 });
 
 test("the leaked-host control notices a low floor and a raised ceiling", () => {
-  assert.deepEqual(checkHostCoverage(">=0.1.0 <0.3.0-0").leaked, ["0.1.7-rc.1", "0.1.7-alpha.2"]);
-  // The other half: a ceiling that reaches into 0.3.0 must be reported, not
-  // silently accepted. Every 0.3.0 entry has to show up.
-  assert.deepEqual(checkHostCoverage(">=0.1.7-rc.2 <0.4.0-0").leaked, ["0.3.0", "0.3.0-rc.1", "0.3.0-alpha.1"]);
-  // A plain `<0.3.0` ceiling is the expensive one: it admits the 0.3.0
-  // prereleases while still excluding 0.3.0 itself, so only the two prerelease
+  assert.deepEqual(checkHostCoverage(">=0.1.0 <0.4.0-0").leaked, ["0.1.7-rc.1", "0.1.7-alpha.2"]);
+  // The other half: a ceiling that reaches into 0.4.0 must be reported, not
+  // silently accepted. Every 0.4.0 entry has to show up.
+  assert.deepEqual(checkHostCoverage(">=0.1.7-rc.2 <0.5.0-0").leaked, ["0.4.0", "0.4.0-rc.1", "0.4.0-alpha.1"]);
+  // A plain `<0.4.0` ceiling is the expensive one: it admits the 0.4.0
+  // prereleases while still excluding 0.4.0 itself, so only the two prerelease
   // entries surface. That asymmetry is exactly why this list is pinned.
-  assert.deepEqual(checkHostCoverage(">=0.1.7-rc.2 <0.3.0").leaked, ["0.3.0-rc.1", "0.3.0-alpha.1"]);
+  assert.deepEqual(checkHostCoverage(">=0.1.7-rc.2 <0.4.0").leaked, ["0.4.0-rc.1", "0.4.0-alpha.1"]);
 });
 
 test("checkHostCoverage propagates the refusal for an unparseable range", () => {
@@ -210,15 +214,16 @@ test("checkHostCoverage propagates the refusal for an unparseable range", () => 
 
 /* ------------------------------------------------------- the release list */
 
-test("the 2026-11-06 adaptation is present, and the newest six are in front", () => {
-  const added = ["0.2.2-rc.1", "0.2.2-alpha.3", "0.2.1-rc.5", "0.2.2-alpha.2", "0.2.1-rc.4", "0.2.1-rc.3"];
+test("the 2026-12-19 DSH 0.3 adaptation is present, and the newest releases are in front", () => {
+  const added = ["0.3.0-rc.4", "0.3.0-rc.3", "0.3.0-rc.2", "0.3.0-rc.1", "0.3.0-alpha.1"];
   assert.deepEqual(HOST_RELEASES.slice(0, added.length), added, "newest-first by publish date");
   for (const version of added) {
     assert.ok(HOST_RELEASES.includes(version), `${version} must be listed; an unlisted release is an unchecked one`);
   }
-  // 0.2.2-rc.1 is the host this adaptation was measured on: if it is not the
-  // first entry, someone prepended without a reason.
-  assert.equal(HOST_RELEASES[0], "0.2.2-rc.1");
+  // 0.3.0-rc.3 is the host this fork adaptation was measured on. rc.4 was
+  // published after it, so rc.3 sits second in newest-first order.
+  assert.equal(HOST_RELEASES[1], "0.3.0-rc.3");
+  assert.equal(HOST_RELEASES[added.length], "0.2.2-rc.1");
 });
 
 test("the list stays newest-first, with exactly one documented publication-order exception", () => {
@@ -256,17 +261,17 @@ test("the list carries no duplicate and every entry parses", () => {
 
 test("the outsider list is the audited one, and none of it is a shipped release", () => {
   // Pinned so that "make the gate pass" can never be done by deleting an
-  // outsider. These five are the ones a wrong ceiling or a wrong floor admits.
-  assert.deepEqual(OUTSIDE_HOSTS, ["0.3.0", "0.3.0-rc.1", "0.3.0-alpha.1", "0.1.7-rc.1", "0.1.7-alpha.2"]);
+  // outsider. These are the ones a wrong ceiling or a wrong floor admits.
+  assert.deepEqual(OUTSIDE_HOSTS, ["0.4.0", "0.4.0-rc.1", "0.4.0-alpha.1", "0.1.7-rc.1", "0.1.7-alpha.2"]);
   for (const version of OUTSIDE_HOSTS) {
     assert.ok(!HOST_RELEASES.includes(version), `${version} is both covered and required to be outside`);
   }
 });
 
-test("the newest release stays inside the declared ceiling, without the ceiling moving", () => {
-  // The declared range is the thing the market reads. An adaptation that needed
-  // a wider ceiling would have to change `engines.dsh` — a decision for a human,
-  // and this assertion is what forces it to be one.
+test("the newest release stays inside the declared ceiling after the 0.3 adaptation", () => {
+  // The declared range is the thing the market reads. The 0.3 adaptation widened
+  // the ceiling deliberately, and this assertion records that it still covers
+  // the newest listed host.
   assert.equal(declaredHostRange(REPO_ROOT), RANGE);
   assert.equal(satisfiesDeclaredRange(HOST_RELEASES[0], RANGE), true);
 });

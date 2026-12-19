@@ -2,6 +2,26 @@
 
 本插件遵循语义化版本。版本号变化说明「配置组合」这层的变化，与 REA 自身的版本无关。
 
+## 2.0.19 — 2026-12-19（社区 fork）
+
+**DSH 0.3.0 适配。** 上游 `czcdr/dsh-plugin-rea` 在 2.0.18 停止维护；本 fork 保留原有 2.x
+运行时与供给逻辑，只补齐新宿主的兼容声明和验证。
+
+- `package.json` 的 `engines.dsh` 从 `>=0.1.7-rc.2 <0.3.0-0` 放宽为
+  `>=0.1.7-rc.2 <0.4.0-0`，覆盖 DSH 0.3.0 的已发布预发布版本，并把 0.4.0 线继续挡在外面。
+- `scripts/host-compat.mjs` 的 `HOST_RELEASES` 新增 `0.3.0-alpha.1`、`0.3.0-rc.1`、
+  `0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`；`OUTSIDE_HOSTS` 的下一小版本边界改为 `0.4.0`。
+- 在真实 DSH desktop `0.3.0-rc.3` 上实测：宿主不经版本豁免加载 bundle，MCP 行启动 REA shim，
+  `mcp__rea__*` 工具注册成功，`mcp__rea__binary_session` 返回 REA 6.8.0 会话信息。
+- 核对宿主接口面：`@deepseek-ai/dsh-mcp-client` 的配置字段（`serverName`、`transport`、`command`、
+  `args`、`env`、`failOnStartupError`）、`webServer.register({ kind: "exact", path, handler })`、
+  客户端 `window.__ModuleLoader__.load` 与 `shell.overlay` slot 在 0.3.0-rc.3 中均仍存在。
+- 更新 `scripts/host-compat.test.mjs`、`scripts/setup.test.mjs` 与中英文 README 的版本声明。
+  REA 运行时启动、安装供给和工具实现均未改动。
+
+社区 fork 仓库：<https://github.com/HaZaki1/dsh-plugin-rea>。上游停止维护公告与遗留事项见本文件
+2.0.18 及之后的原始记录。
+
 ## 2.0.18 — 2026-11-13
 
 **第一个真正装得上 macOS 的版本。** 2.0.17 只到 tag 为止、从未发布，本版包含它的全部内容，外加三组
